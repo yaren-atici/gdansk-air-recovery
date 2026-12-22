@@ -5,7 +5,6 @@ https://github.com/user-attachments/assets/a4239c7e-ca71-48be-b651-a0800acac668
 
 # Gdańsk Air Recovery
 
-[![Seven towers made of air quality readings](docs/preview.png)](https://yaren-atici.github.io/gdansk-air-recovery/)
 
 What happens to the data when Spark crashes? I send real air quality readings from Gdańsk, Gdynia and Sopot through
 Kafka and Spark, crash the stream on purpose and count how many readings are lost or saved twice.
