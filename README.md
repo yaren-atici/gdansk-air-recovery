@@ -1,3 +1,8 @@
+
+
+https://github.com/user-attachments/assets/a4239c7e-ca71-48be-b651-a0800acac668
+
+
 # Gdańsk Air Recovery
 
 [![Seven towers made of air quality readings](docs/preview.png)](https://yaren-atici.github.io/gdansk-air-recovery/)
