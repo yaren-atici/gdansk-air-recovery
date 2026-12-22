@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org; base-uri 'none'; form-action 'none'">
+  <title>What happens to the data when Spark crashes?</title>
+  <meta name="description" content="Air quality readings from Gdańsk, Gdynia and Sopot go through Kafka and Spark, and the stream is crashed on purpose to count lost and repeated readings.">
+  <meta property="og:title" content="What happens to the data when Spark crashes?">
+  <meta property="og:description" content="PM10 readings from the Tricity, Kafka, Spark, and a crash on purpose.">
+  <meta property="og:image" content="https://yaren-atici.github.io/gdansk-air-recovery/preview.png">
+  <link rel="stylesheet" href="lib/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/brygada.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#071f44">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="story" id="story">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <p id="tip" hidden></p>
+
+  <header class="chapter open">
+    <h1>What happens to the data when Spark crashes?</h1>
+    <p>Seven air sensors on the Baltic coast, six days in March. Every ring is one hour of air.</p>
+    <button id="sound" type="button" aria-pressed="false">Turn sound on</button>
+  </header>
+
+  <section class="chapter">
+    <h2>The wider the ring, the more dust was in the air</h2>
+    <p id="peak"></p>
+  </section>
+
+  <section class="chapter">
+    <h2>1008 rings travel through Kafka and Spark</h2>
+    <p>Kafka keeps the readings in a queue. Spark takes them, checks them and saves them to the database.</p>
+  </section>
+
+  <section class="chapter break"><h2>Then Spark crashes</h2></section>
+  <div class="chapter arrive"></div>
+
+  <section class="chapter stage" id="stage" aria-label="Crash experiment">
+    <h2 class="status" id="status" role="status"></h2>
+    <dl class="numbers">
+      <div><dt>Sent</dt><dd id="n-sent" class="loading">000</dd></div>
+      <div><dt>Lost</dt><dd id="n-lost" class="loading">000</dd></div>
+      <div><dt>Repeated</dt><dd id="n-again" class="loading">000</dd></div>
+    </dl>
+    <div class="desk">
+      <fieldset id="choices">
+        <legend>How should Spark start again?</legend>
+      </fieldset>
+      <button id="go" type="button" disabled>Crash Spark</button>
+      <p class="note" id="note"></p>
+    </div>
+  </section>
+</div>
+
+<main>
+  <section class="four">
+    <h2>One sensor, four ways to come back</h2>
+    <p>This is the sensor on Leczkowa street after the crash. An empty part is lost, an amber part is saved twice.</p>
+    <div class="shapes" id="shapes"></div>
+  </section>
+
+  <section class="how">
+    <h2>A checkpoint was not enough</h2>
+    <div>
+      <p>A checkpoint is a note where Spark writes how far it has read. With this note it continues from the right place after a crash.</p>
+      <p>There is still one bad moment: the readings are already in the database, but the note is not written yet. After the restart Spark saves the same batch again. A unique key on station and hour fixes this, because the second copy only overwrites the first.</p>
+      <p><a href="https://github.com/yaren-atici/gdansk-air-recovery">Code and tests on GitHub</a></p>
+    </div>
+  </section>
+
+  <section class="results">
+    <h2>Every run</h2>
+    <p id="results-note"></p>
+    <table>
+      <thead><tr><th scope="col">Setup and crash</th><th scope="col">Runs</th><th scope="col">Lost</th><th scope="col">Repeated</th><th scope="col">Back to normal</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </section>
+
+  <section class="where">
+    <h2>Where the air was measured</h2>
+    <div class="map-box"><div id="map" role="region" aria-label="Map of the seven stations"></div></div>
+  </section>
+</main>
+<footer>
+  <p>Źródło danych: GIOŚ - EKOINFONET, CC BY 4.0. Hourly PM10 readings for 2025, downloaded on 22 December 2026. I used only the stations in Gdańsk, Gdynia and Sopot from 6 to 11 March 2025, rounded the time stamps to full hours and replayed them faster than real time.</p>
+  <p>Map: <a href="https://openfreemap.org">OpenFreeMap</a>, © OpenMapTiles, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Made by Yaren. <a href="terms.html">Terms</a> <a href="privacy.html">Privacy</a></p>
+</footer>
+</body>
+</html>

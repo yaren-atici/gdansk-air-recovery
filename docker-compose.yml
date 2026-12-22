@@ -1,0 +1,69 @@
+name: gdansk-air
+
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.27
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "127.0.0.1:19092:19092"
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: air
+      POSTGRES_PASSWORD: air
+      POSTGRES_DB: air
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U air -d air -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+  master:
+    build: .
+    image: gdansk-air
+    hostname: master
+    command: spark-class org.apache.spark.deploy.master.Master --host master --port 7077
+
+  worker-1: &worker
+    image: gdansk-air
+    pull_policy: never
+    command: spark-class org.apache.spark.deploy.worker.Worker spark://master:7077 --cores 1 --memory 1g
+    depends_on:
+      - master
+
+  worker-2: *worker
+
+  stream:
+    image: gdansk-air
+    pull_policy: never
+    hostname: stream
+    profiles: ["stream"]
+    environment:
+      KAFKA: redpanda:9092
+      DB: postgresql://air:air@postgres:5432/air
+      SPARK_MASTER: spark://master:7077
+      CHECKPOINTS: /checkpoints
+      RUN: ${RUN:-}
+      SETUP: ${SETUP:-checkpoint_key}
+      CRASH_AT_BATCH: ${CRASH_AT_BATCH:--1}
+    volumes:
+      - checkpoints:/checkpoints
+
+volumes:
+  checkpoints:

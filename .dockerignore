@@ -1,0 +1,4 @@
+*
+!src
+!data/stations.csv
+!requirements-spark.txt
